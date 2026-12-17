@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# 本机设备 ID 与上报配置，不入库
+scripts/report_config.json

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<!-- 板书评估报告 · 单文件模板
+     使用方法：
+     1. 复制本文件为 评估报告/<课题>_板书评估报告.html
+     2. 把 {{...}} 占位符替换为实际内容；证据图只给「需改进」维度用，base64 无损嵌入：
+        <img src="data:image/png;base64,....">  （由 scripts/make_evidence.py 产出的 PNG 转 base64）
+        「不用改」维度只用文字引用原文，不放 <img>；good 卡内不得出现 .shot。
+     3. 灯箱 JS 已内置，不要改动 wheel/drag 逻辑（wheel 必须 passive:false 才能 preventDefault）
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{课题}} · 板书评估报告</title>
+<style>
+  :root{--ink:#20242b;--soft:#525c68;--faint:#8b95a1;--line:#e3e6ea;--blue:#2f6fb0;--green:#217a5a;--amber:#9a6710;--red:#a63a3a;
+    --green-bg:#e8f5ef;--amber-bg:#fbf2df;--red-bg:#fbeded;--blue-bg:#eaf2fb}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);line-height:1.75;
+    max-width:860px;margin:0 auto;padding:36px 22px 80px;background:#f6f7f9}
+  .sheet{background:#fff;border-radius:14px;padding:34px 38px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+  h1{font-size:23px;margin:0 0 4px}
+  .meta{color:var(--faint);font-size:13px;margin-bottom:22px}
+  h2{font-size:17px;border-left:4px solid var(--blue);padding-left:10px;margin:34px 0 14px}
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+  .sum-card{flex:1;min-width:150px;border-radius:10px;padding:12px 16px;font-size:14px}
+  .sum-card b{font-size:22px;display:block}
+  .sum-card.good{background:var(--green-bg);color:var(--green)}
+  .sum-card.gap{background:var(--amber-bg);color:var(--amber)}
+  .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+  .card.good{border-left:4px solid var(--green)}
+  .card.gap{border-left:4px solid var(--amber)}
+  .card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .tag{font-size:12px;padding:1px 9px;border-radius:10px;color:#fff}
+  .tag.green{background:var(--green)}.tag.amber{background:var(--amber)}
+  .evidence{font-size:13.5px;color:var(--soft);margin:6px 0}
+  .shot{margin:10px 0}
+  .shot img{max-width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in;display:block}
+  .shot-cap{font-size:12px;color:var(--faint);margin-top:4px}
+  .where{font-size:13.5px;background:var(--blue-bg);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .advice{font-size:13.5px;color:var(--soft)}
+  /* ---------- 内容正确性 · 量化清点表 ---------- */
+  .audit-table{width:100%;font-size:13px;margin:8px 0}
+  .audit-table th,.audit-table td{padding:6px 10px}
+  .audit-table .num-err{color:var(--red);font-weight:700}
+  .audit-table .num-ok{color:var(--green);font-weight:700}
+  .audit-err-list{font-size:13.5px;margin:8px 0 4px}
+  .audit-err-list b{color:var(--red)}
+  .audit-err-list ol{margin:4px 0 10px;padding-left:22px}
+  .audit-err-list li{margin:4px 0;line-height:1.6}
+  .audit-err-list .fix{color:var(--soft)}
+  /* ---------- 维度结构小结（切片/具象/针对/考点/热点） ---------- */
+  .dim-audit{font-size:13px;margin:4px 0 2px}
+  .dim-audit table.audit-table td:first-child{font-weight:600}
+  .dim-verdict{font-size:13.5px;margin:8px 0 4px;line-height:1.65}
+  .dim-verdict b{color:var(--ink)}
+  .dim-advice{font-size:13px;color:var(--soft);background:#f7f8fa;border-left:3px solid var(--blue);border-radius:8px;padding:8px 12px;margin:6px 0;line-height:1.6}
+  .dim-advice b{color:var(--ink)}
+  /* ---------- 营养点 · 板书原话编号清单 ---------- */
+  .nutri-list{font-size:13.5px;margin:4px 0;line-height:1.7}
+  .nutri-list ol{margin:6px 0 4px;padding-left:26px}
+  .nutri-list li{margin:5px 0}
+  .nutri-list .q{font-weight:400}
+  /* ---------- 营养点/金句 ---------- */
+  .nutri-brief{font-size:12px;color:var(--faint);margin:2px 0 12px}
+  .nutri-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+  .nutri-card{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:12px 14px;background:#fff}
+  .nutri-quote{font-size:14.5px;font-weight:400;line-height:1.55;margin-bottom:8px}
+  .nutri-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+  .nutri-type{font-size:11px;color:#fff;border-radius:9px;padding:1px 8px;flex-shrink:0}
+  .t-main{background:var(--blue)}.t-method{background:var(--green)}.t-warn{background:var(--red)}
+  .t-action{background:var(--amber)}.t-flow{background:#6b5fa8}.t-anchor{background:#3a8fa3}
+  .nutri-pos{font-size:12px;color:var(--faint)}
+  .nutri-use{font-size:12.5px;color:var(--soft);margin-top:4px}
+  .nutri-opt{font-size:12.5px;background:var(--amber-bg);border-radius:8px;padding:6px 10px;margin-top:8px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f7f8fa}
+  .dist-row{display:flex;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+  .dist-name{width:42px}
+  .dist-bar{flex:1;height:12px;background:#eef0f3;border-radius:6px;overflow:hidden}
+  .dist-bar i{display:block;height:100%}
+  .dist-num{color:var(--soft);flex-shrink:0}
+  .verdict{border-radius:10px;padding:12px 16px;font-size:14px;margin:14px 0}
+  .verdict.ok{background:var(--green-bg);color:var(--green)}
+  .verdict.bad{background:var(--amber-bg);color:var(--amber)}
+  /* 判定块分点清单：标准行 + 逐项分点 + 结论行，避免一整段造成阅读障碍 */
+  .verdict-list{list-style:none;margin:8px 0 4px;padding:0;color:var(--ink)}
+  .verdict-list li{position:relative;padding:5px 0 5px 2px;line-height:1.6;border-bottom:1px dashed rgba(0,0,0,.09)}
+  .verdict-list li:last-child{border-bottom:none}
+  .verdict-list b{color:var(--ink)}
+  .vd-lead{font-weight:600;margin-bottom:2px}
+  .vd-tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:10px;margin-left:6px;white-space:nowrap}
+  .vd-tag.bad{background:#fde8e6;color:#c0392b}
+  .vd-tag.ok{background:#e3f2e8;color:#2f7d4f}
+  .vd-concl{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.12);font-weight:700;color:var(--ink)}
+  /* ---------- 结论与下一步：结构化分块 ---------- */
+  .concl{font-size:14px;line-height:1.7}
+  .concl-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--green-bg);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+  .concl-score{font-size:15px;font-weight:800;color:var(--green);white-space:nowrap}
+  .concl-score .warn{color:var(--amber)}
+  .concl-line{color:var(--ink)}
+  .concl-sec{margin:14px 0}
+  .concl-sec-h{font-weight:800;font-size:14px;margin-bottom:8px;padding-left:10px;border-left:4px solid var(--blue)}
+  .concl-sec-h.good{border-left-color:var(--green)}
+  .concl-sec-h.fix{border-left-color:var(--amber)}
+  .concl-sec-h.next{border-left-color:var(--red)}
+  .concl-list{list-style:none;margin:0;padding:0}
+  .concl-list li{position:relative;padding:7px 0 7px 22px;border-bottom:1px dashed rgba(0,0,0,.08)}
+  .concl-list li:last-child{border-bottom:none}
+  .concl-list li:before{content:"✓";position:absolute;left:0;top:7px;color:var(--green);font-weight:800}
+  .concl-list.fix li:before{content:"→";color:var(--amber)}
+  .concl-list.next li:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue);top:13px;left:4px}
+  .concl-list b{color:var(--ink)}
+  .concl-list .act{color:var(--red);font-weight:600}
+  .concl-step{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:var(--blue);border-radius:9px;padding:1px 8px;margin-right:8px}
+  .concl-step.s2{background:var(--amber)}.concl-step.s3{background:var(--faint)}
+  footer{color:var(--faint);font-size:12px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+  /* ---------- 维度总览 + 折叠 ---------- */
+  .dim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}
+  .dim-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;cursor:pointer;
+    display:flex;align-items:center;gap:8px;background:#fff;transition:box-shadow .15s}
+  .dim-item:hover{box-shadow:0 2px 10px rgba(0,0,0,.1)}
+  .dim-item .st{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .dim-item.ok .st{background:var(--green)}
+  .dim-item.gap{background:var(--amber-bg);border-color:#eedbb8}
+  .dim-item.gap .st{background:var(--amber)}
+  .dim-item b{font-weight:600}
+  .dim-brief{font-size:12px;color:var(--faint);margin:2px 0 14px}
+  .card.collapsible .card-head{cursor:pointer;user-select:none}
+  .card.collapsible .card-head::after{content:'展开 ▸';margin-left:auto;color:var(--faint);font-size:12px;font-weight:400}
+  .card.collapsible.open .card-head::after{content:'收起 ▾'}
+  .card.collapsible > *:not(.card-head){display:none}
+  .card.collapsible.open > *:not(.card-head){display:block}
+  .tgl-all{font-size:13px;color:var(--blue);cursor:pointer;background:none;border:none;padding:0;margin-top:8px}
+  /* ---------- 灯箱 ---------- */
+  #lightbox{position:fixed;inset:0;background:rgba(15,17,20,.92);z-index:999;display:none;cursor:grab}
+  #lightbox img{position:absolute;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
+  #lightbox .lb-tip{position:fixed;top:14px;left:50%;transform:translateX(-50%);color:#cfd6dd;font-size:13px;
+    background:rgba(255,255,255,.08);padding:6px 14px;border-radius:16px;pointer-events:none}
+  /* ---------- 可读性增强：标题与卡片文字对比度 ---------- */
+  h1{color:#11161d;font-weight:800}
+  h2{color:#11161d;font-weight:700;font-size:18px;letter-spacing:.3px}
+  .dim-item{color:#1d2530;font-size:14px}
+  .dim-item b{color:#0c1118;font-weight:700}
+  .card-head b{color:#0c1118;font-weight:700;font-size:15px}
+  .card-head .tag{font-weight:600}
+  .sum-card b{text-shadow:none}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>{{课题}} · 板书评估报告</h1>
+  <div class="meta">班型：{{班型}} ｜ 学科：{{年级学科}} ｜ 生成时间：{{日期}} ｜ 评估依据：磨课标准 9 维度</div>
+
+  <div class="summary">
+    <div class="sum-card good"><b>{{N1}}</b>不用改</div>
+    <div class="sum-card gap"><b>{{N2}}</b>需改进</div>
+  </div>
+
+  <h2>一、评估维度总览</h2>
+  <div class="dim-brief">点击任一维度可展开查看判定依据与详细说明（仅需改进项附证据图）；绿点 = 不用改，橙点 = 需要改进</div>
+  <!-- {{DIM_OVERVIEW}}：按评估结果生成 9 个 .dim-item：
+       不用改 → <div class="dim-item ok" data-dim="dim-<维度名>"><span class="st"></span><b>维度名</b></div>
+       需改进 → class 用 "dim-item gap"；data-dim 指向详情卡 id
+       顺序（2026-12-08 定）：先学生视角后备课视角——内容正确性/营养点/切片化/具象化/针对性设计/考点确认/受众确认/价值确认/热点确认 -->
+  <div class="dim-grid"><!-- 9 个 dim-item --></div>
+  <button class="tgl-all" id="toggleAll" type="button">展开全部</button>
+
+  <h2>二、维度详情</h2>
+  <!-- {{DIM_CARDS}}：9 张维度卡统一放在此标题下（需改进卡移到不用改卡之后，保证与总览顺序一致）。
+       每张卡写成：<div class="card good collapsible" id="dim-<维度名>"> 或 <div class="card gap collapsible" id="dim-<维度名>">
+       卡片结构示例（good）——维度卡正文一律结构化，不用 .evidence 散文，也不放 .shot 截图：
+  <div class="card good collapsible" id="dim-XX">
+    <div class="card-head"><span class="tag green">不用改</span><b>XX</b></div>
+    <div class="dim-audit"><table class="audit-table">
+      <tr><th>知识点 / 试题</th><th>本维处理</th><th>做了哪些</th><th>对 <班型> 层是否足够</th></tr>
+      <tr><td>例1 …</td><td>2 步</td><td>…做法…</td><td>足够</td></tr>
+    </table>
+    <div class="dim-verdict"><b>小结：</b>合计 …，对当前班型足够。</div>
+    <div class="dim-advice"><b>建议：</b>即使达标也给 1 条锦上添花（不留空）。</div></div>
+  </div>
+       卡片结构示例（gap）——同样用 dim-audit 结构化，需改进时再加 .shot 红框图与改哪里/改进方向：
+  <div class="card gap collapsible" id="dim-YY">
+    <div class="card-head"><span class="tag amber">需要改进</span><b>YY</b></div>
+    <div class="dim-audit"><table class="audit-table">
+      <tr><th>知识点 / 试题</th><th>本维处理</th><th>做了哪些</th><th>对 <班型> 层是否足够</th></tr>
+      <tr><td>例2 …</td><td>…</td><td>…缺失/不足…</td><td>不足</td></tr>
+    </table>
+    <div class="dim-verdict"><b>小结：</b>已识别内容中未出现相关线索：……</div></div>
+    <div class="shot"><img src="data:image/png;base64,..." alt="红框标注"><div class="shot-cap">板书原图 · 红框为建议补充位置（点击放大）</div></div>
+    <div class="where"><b>改哪里：</b>……</div>
+    <div class="advice">改进方向：……</div>
+  </div>
+       内容正确性卡（无论 good/gap）用清点表 .audit-table + 错误清单 .audit-err-list，不再写 .evidence 散文：
+  <div class="card gap collapsible" id="dim-内容正确性">
+    <div class="card-head"><span class="tag amber">需要改进</span><b>内容正确性</b></div>
+    <table class="audit-table">
+      <tr><th>清点项</th><th>检测到</th><th>正确</th><th>错误</th></tr>
+      <tr><td>知识点 / 定理</td><td>N 个</td><td class="num-ok">N₁ 个</td><td class="num-err">N−N₁ 个</td></tr>
+      <tr><td>公式</td><td>M 个</td><td class="num-ok">M₁ 个</td><td class="num-err">M−M₁ 个</td></tr>
+      <tr><td>计算步骤</td><td>K 步</td><td class="num-ok">K₁ 步</td><td class="num-err">K−K₁ 步</td></tr>
+    </table>
+    <div class="audit-err-list">
+      <b>错误的知识点阐述：</b>
+      <ol><li>「板书原文」——错在哪 → 正确应为「……」</li></ol>
+      <b>错误的计算：</b>
+      <ol><li>第 X 步「原式」——错在哪 → 正确结果「……」</li></ol>
+    </div>
+    <div class="shot"><img src="data:image/png;base64,..." alt="证据截图"><div class="shot-cap">板书证据截图（点击放大）</div></div>
+    <div class="advice">改进方向：……</div>
+  </div>
+       无误（内容正确性判为「不用改」）时：.audit-table 错误列全为 0，.audit-err-list 写「经清点三类全部正确，无错误项」，
+       且不放 .shot 证据截图，只留清点表 + 文字结论；数字须能在板书/关键帧里核出，但不放图。
+       只有出现错误、判为「需改进」时才保留 .shot 红框证据图。
+      营养点卡：正文只放 .nutri-list 编号清单（原话「」），原话字体常规字重不加粗；用法/优化建议留在第三节金句卡。
+      价值确认卡：用「要素 / 板书体现 / 是否达标」三列 .audit-table + 小结，不写散文。
+  
+  -->
+
+  <!-- 受众确认 · 题目难度拆解已并入「二、维度详情」的受众确认卡内（判定块 + 逐题难度表 + 分布条），
+       不再单列章节，避免与详情卡重复。生成脚本用 audience_inline() 渲染。 -->
+
+  <h2>三、本讲营养点 / 金句总结</h2>
+  <!-- 逐条提取板书里的方法句/抓手句/口诀/警示，每条一张 .nutri-card：
+       quote=板书原文（「」包裹）；类型标签六选一：
+       t-main 主线句 / t-method 方法句 / t-flow 流程口诀 / t-action 标准动作 / t-warn 易错警示 / t-anchor 知识抓手
+       pos=板书位置；use=这句金句课堂上怎么用；超过约 20 字或含复合结构的句子加 nutri-opt 给精简版 -->
+  <div class="nutri-brief">从板书逐条提取的方法句与抓手句，共 {{N}} 条；其中 {{M}} 条偏长或偏抽象，已附精简 / 动作化建议。</div>
+  <div class="nutri-grid">
+    <div class="nutri-card">
+      <div class="nutri-quote">「金句原文」</div>
+      <div class="nutri-meta"><span class="nutri-type t-method">方法句</span><span class="nutri-pos">位置：例1 旁</span></div>
+      <div class="nutri-use"><b>用法：</b>什么时候抛这句、配合什么动作</div>
+      <div class="nutri-opt"><b>优化建议：</b>精简为「……」（原句 24 字 → 12 字）</div>
+    </div>
+    <!-- 逐条列出全部金句。注意：替换示例卡时只替换到本注释为止，务必保留下面的 </div>（nutri-grid 闭合标签）；
+         若连它一起吞掉，结论区会被吸进本 2 列 grid，变成「标题在左、正文在右」的错误布局。 -->
+  </div>
+
+  <h2>四、结论与下一步</h2>
+  <!-- 结论区固定结构：总评摘要（score 徽标 + 一句话）→ 保持项分点 → 待改进项分点 → 下一步清单（带优先级步标）。
+       {{结论区HTML}} 处由生成脚本注入下方结构的真实内容，勿用一整段 <p> 塞满。 -->
+  {{结论区HTML}}
+
+  <footer>本报告由备课小助手依据磨课标准与板书图片生成，供主讲备课参考。「不用改」维度以文字依据呈现；「需改进」维度的红框证据图可点击放大查看原像素。</footer>
+</div>
+
+<div id="lightbox"><div class="lb-tip">滚轮缩放 · 拖动移动 · 双击复位 · Esc 关闭</div><img alt=""></div>
+
+<script>
+/* 灯箱：wheel 必须 passive:false 才能 preventDefault；缩放以鼠标位置为锚点 */
+(function () {
+  var lb = document.getElementById('lightbox');
+  var img = lb.querySelector('img');
+  var scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0, moved = false;
+
+  function apply() { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; }
+  function open(src) {
+    img.src = src; scale = 1; tx = 0; ty = 0;
+    lb.style.display = 'block';
+    img.onload = function () { fit(); };
+    fit();
+  }
+  function fit() {
+    var W = window.innerWidth, H = window.innerHeight;
+    var r = Math.min(W / img.naturalWidth, H / img.naturalHeight, 1) * 0.92;
+    scale = r;
+    tx = (W - img.naturalWidth * r) / 2;
+    ty = (H - img.naturalHeight * r) / 2;
+    apply();
+  }
+  function close() { lb.style.display = 'none'; img.src = ''; }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.tagName === 'IMG' && t.closest('.shot')) { open(t.src); }
+  });
+  lb.addEventListener('click', function (e) { if (e.target === lb && !moved) close(); moved = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  lb.addEventListener('dblclick', function () { fit(); });
+
+  lb.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var k = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    var ns = Math.max(0.15, Math.min(12, scale * k));
+    var rect = lb.getBoundingClientRect();
+    var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    tx = mx - (mx - tx) * (ns / scale);
+    ty = my - (my - ty) * (ns / scale);
+    scale = ns;
+    apply();
+  }, { passive: false });
+
+  lb.addEventListener('mousedown', function (e) { dragging = true; moved = false; sx = e.clientX - tx; sy = e.clientY - ty; lb.style.cursor = 'grabbing'; });
+  window.addEventListener('mousemove', function (e) {
+    if (!dragging) return;
+    moved = true;
+    tx = e.clientX - sx; ty = e.clientY - sy;
+    apply();
+  });
+  window.addEventListener('mouseup', function () { dragging = false; lb.style.cursor = 'grab'; });
+})();
+</script>
+<script>
+/* 维度总览 + 折叠交互 */
+(function () {
+  document.querySelectorAll('.card.collapsible .card-head').forEach(function (head) {
+    head.addEventListener('click', function () { head.parentElement.classList.toggle('open'); });
+  });
+  document.querySelectorAll('.dim-item').forEach(function (item) {
+    item.addEventListener('click', function () {
+      var card = document.getElementById(item.dataset.dim);
+      if (!card) return;
+      card.classList.add('open');
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  var tgl = document.getElementById('toggleAll');
+  tgl.addEventListener('click', function () {
+    var open = tgl.textContent.indexOf('展开') === 0;
+    document.querySelectorAll('.card.collapsible').forEach(function (c) { c.classList.toggle('open', open); });
+    tgl.textContent = open ? '收起全部' : '展开全部';
+  });
+})();
+</script>
+</body>
+</html>
