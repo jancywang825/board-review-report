@@ -48,6 +48,19 @@
   .audit-err-list ol{margin:4px 0 10px;padding-left:22px}
   .audit-err-list li{margin:4px 0;line-height:1.6}
   .audit-err-list .fix{color:var(--soft)}
+  /* ---------- 内容正确性 · 最终答案清单（2026-12-19） ---------- */
+  .answer-table{width:100%;font-size:13.5px;margin:10px 0 4px;border-collapse:collapse}
+  .answer-table th,.answer-table td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.9}
+  .answer-table th{text-align:left;color:var(--soft);font-weight:600;font-size:12.5px}
+  .answer-table td:first-child{font-weight:600;white-space:normal}
+  .answer-table .ans{white-space:nowrap;font-weight:700}
+  .answer-table .ans-ok{color:var(--green)}
+  .answer-table .ans-bad{color:var(--red)}
+  .answer-table .ans-miss{color:var(--amber)}
+  .answer-title{font-size:13.5px;font-weight:700;margin:12px 0 2px;color:var(--ink)}
+  /* ---------- LaTeX 公式（由 scripts/inject_katex.py 注入 KaTeX 后渲染） ---------- */
+  .katex{font-size:1.06em}
+  .katex-display{margin:8px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
   /* ---------- 维度结构小结（切片/具象/针对/考点/热点） ---------- */
   .dim-audit{font-size:13px;margin:4px 0 2px}
   .dim-audit table.audit-table td:first-child{font-weight:600}
@@ -200,6 +213,13 @@
       <tr><td>公式</td><td>M 个</td><td class="num-ok">M₁ 个</td><td class="num-err">M−M₁ 个</td></tr>
       <tr><td>计算步骤</td><td>K 步</td><td class="num-ok">K₁ 步</td><td class="num-err">K−K₁ 步</td></tr>
     </table>
+    <div class="answer-title">最终答案清单（逐题核对，公式用 LaTeX）</div>
+    <table class="answer-table">
+      <tr><th>题目（板书位置）</th><th>板书最终答案</th><th>核验结论</th></tr>
+      <tr><td>例1 (II)</td><td>\(k\le 0\)</td><td class="ans ans-ok">成立</td></tr>
+      <tr><td>例2 (3)</td><td>\(t&lt;0\)</td><td class="ans ans-bad">有误：应为 \(t\le 0\)</td></tr>
+      <tr><td>例3 (1)</td><td>只有过程，未写答案</td><td class="ans ans-miss">板书缺答案</td></tr>
+    </table>
     <div class="audit-err-list">
       <b>错误的知识点阐述：</b>
       <ol><li>「板书原文」——错在哪 → 正确应为「……」</li></ol>
@@ -212,6 +232,9 @@
        无误（内容正确性判为「不用改」）时：.audit-table 错误列全为 0，.audit-err-list 写「经清点三类全部正确，无错误项」，
        且不放 .shot 证据截图，只留清点表 + 文字结论；数字须能在板书/关键帧里核出，但不放图。
        只有出现错误、判为「需改进」时才保留 .shot 红框证据图。
+       最终答案清单（.answer-table）good/gap 都要有：逐题写出板书上的最终答案并核验——成立 / 有误 / 板书缺答案；
+       选择题、填空题即使步骤写得再清楚也必须写答案，板书没写答案记「板书缺答案」并判「需改进」。
+      公式一律写 LaTeX：行内 \( … \)、独立行 \[ … \]，不用 $…$，禁止用 ^ / √ <sup> 手工拼。
       营养点卡：正文只放 .nutri-list 编号清单（原话「」），原话字体常规字重不加粗；用法/优化建议留在第三节金句卡。
       价值确认卡：用「要素 / 板书体现 / 是否达标」三列 .audit-table + 小结，不写散文。
   
